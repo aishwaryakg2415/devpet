@@ -41,8 +41,8 @@ const cspDirectives = {
 export function createApp({ clientDist = env.CLIENT_DIST } = {}) {
   const app = express();
 
-  // Behind a host's proxy (Render, Railway...) so rate limiting sees real client IPs.
-  if (env.isProd) app.set('trust proxy', 1);
+  // Behind hosting proxies (Render, or Vercel then Render), so rate limits see real client IPs.
+  if (env.TRUST_PROXY_HOPS > 0) app.set('trust proxy', env.TRUST_PROXY_HOPS);
 
   app.use(helmet({ contentSecurityPolicy: { useDefaults: false, directives: cspDirectives } }));
   app.use(cors({ origin: env.CLIENT_ORIGIN, credentials: true }));

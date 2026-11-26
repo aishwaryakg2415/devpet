@@ -42,6 +42,10 @@ const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || 'http://localhost:5173';
 // The built React app, served by this server in production (one origin for site + API).
 const DEFAULT_CLIENT_DIST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../client/dist');
 const CLIENT_DIST = process.env.CLIENT_DIST ?? (isProd ? DEFAULT_CLIENT_DIST : '');
+
+// How many proxies sit in front of the server, so rate limits see each visitor's real IP:
+// 1 on Render alone, 2 when Vercel forwards /api to Render. 0 = not behind a proxy.
+const TRUST_PROXY_HOPS = Number(process.env.TRUST_PROXY_HOPS ?? (isProd ? 1 : 0));
 const JWT_SECRET = readJwtSecret();
 
 export const env = Object.freeze({
@@ -54,6 +58,7 @@ export const env = Object.freeze({
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '7d',
   CLIENT_ORIGIN,
   CLIENT_DIST,
+  TRUST_PROXY_HOPS,
   TOKEN_ENCRYPTION_KEY: readTokenKey(JWT_SECRET),
   // Where links in emails (unsubscribe) reach the API. Through the client's proxy by default.
   PUBLIC_API_URL: process.env.PUBLIC_API_URL || `${CLIENT_ORIGIN}/api`,

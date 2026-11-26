@@ -36,15 +36,17 @@ function contentSecurityPolicy(env) {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd());
+  // Where dev/preview forwards /api (like Vercel's rewrite does in production).
+  const apiTarget = process.env.API_PROXY_TARGET || 'http://localhost:5000';
   return {
     plugins: [react(), contentSecurityPolicy(env)],
     server: {
       port: 5173,
       // Proxy API calls in dev so the auth cookie is same-origin (no CORS juggling).
       proxy: {
-        '/api': 'http://localhost:5000',
+        '/api': apiTarget,
         // Live feed websocket (Socket.io), also through the proxy so it's same-origin.
-        '/socket.io': { target: 'http://localhost:5000', ws: true },
+        '/socket.io': { target: apiTarget, ws: true },
       },
     },
     test: {
