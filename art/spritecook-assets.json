@@ -1,0 +1,52 @@
+{
+  "note": "SpriteCook asset IDs for DevPet art, per SpriteCook account. Reuse these instead of re-uploading or re-generating (an account can only use its own asset IDs).",
+  "sources": [
+    {
+      "label": "dog baby still",
+      "file": "art/stills/dog_baby.png",
+      "asset_id": "d0c6498f-823a-473c-9264-7af1cc9d7f74",
+      "sha12": "5deb29b2ba10",
+      "account": "first account"
+    },
+    {
+      "label": "cat still",
+      "file": "art/stills/cat.png",
+      "asset_id": "21ac2f1d-5e53-4c30-93f8-77010e36ba7e",
+      "sha12": "0254d737c9e8",
+      "account": "second account"
+    },
+    {
+      "label": "owl still",
+      "file": "art/stills/owl.png",
+      "asset_id": "af004bf3-ba75-4bab-b21f-6a016029b375",
+      "sha12": "1c4698513173",
+      "account": "second account"
+    }
+  ],
+  "animations": [
+    {
+      "label": "dog baby idle (8 frames, 180px, 8 fps)",
+      "file": "art/animated/dog_baby.png",
+      "asset_id": "c950610c-040f-4eb3-856d-ee4b41f80062",
+      "source_asset_id": "d0c6498f-823a-473c-9264-7af1cc9d7f74",
+      "sha12": "d02df4654ff7",
+      "account": "first account"
+    },
+    {
+      "label": "cat idle (8 frames, 200px)",
+      "file": "art/animated/cat.png",
+      "asset_id": "03aa9435-3feb-4cfd-86ed-53e60112e96c",
+      "source_asset_id": "21ac2f1d-5e53-4c30-93f8-77010e36ba7e",
+      "sha12": "1fbc0a033d10",
+      "account": "second account"
+    },
+    {
+      "label": "owl idle (8 frames, 198px)",
+      "file": "art/animated/owl.png",
+      "asset_id": "921f987c-e831-4344-848b-0403780ff2b8",
+      "source_asset_id": "af004bf3-ba75-4bab-b21f-6a016029b375",
+      "sha12": "2c21e89d025a",
+      "account": "second account"
+    }
+  ]
+}

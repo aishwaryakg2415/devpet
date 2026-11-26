@@ -1,0 +1,164 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --px: 4px; /* one "pixel" of UI chrome */
+  }
+  body {
+    @apply bg-paper font-body text-xl leading-snug text-ink antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-pixel leading-relaxed;
+  }
+  /* Faint CRT scanlines over everything; purely decorative. */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 50;
+    background: repeating-linear-gradient(to bottom, transparent 0 2px, rgb(43 42 58 / 0.04) 2px 3px);
+  }
+  ::selection {
+    @apply bg-moss text-ink;
+  }
+  /* Respect the OS "reduce motion" setting: pets hold still, nothing blinks. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}
+
+@layer components {
+  /*
+   * Stepped pixel border: four flat shadows draw the edges but leave the
+   * corners empty, giving the notched 8-bit look. A fifth, offset shadow is
+   * the hard drop shadow.
+   */
+  .pixel-border {
+    margin: var(--px);
+    box-shadow:
+      0 calc(var(--px) * -1) 0 0 theme('colors.ink'),
+      0 var(--px) 0 0 theme('colors.ink'),
+      calc(var(--px) * -1) 0 0 0 theme('colors.ink'),
+      var(--px) 0 0 0 theme('colors.ink'),
+      calc(var(--px) * 2) calc(var(--px) * 2) 0 0 theme('colors.shade');
+  }
+  .pixel-border-flat {
+    margin: var(--px);
+    box-shadow:
+      0 calc(var(--px) * -1) 0 0 theme('colors.ink'),
+      0 var(--px) 0 0 theme('colors.ink'),
+      calc(var(--px) * -1) 0 0 0 theme('colors.ink'),
+      var(--px) 0 0 0 theme('colors.ink');
+  }
+
+  .card {
+    @apply pixel-border bg-panel p-5;
+  }
+
+  /* 8-bit button: lifts on hover, sinks into its shadow when pressed. */
+  .btn {
+    @apply pixel-border inline-flex select-none items-center justify-center gap-2 px-4 py-3 font-pixel text-[10px] uppercase leading-none tracking-wide transition-transform duration-75
+      hover:-translate-y-px disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn:active:not(:disabled) {
+    transform: translate(calc(var(--px) * 2), calc(var(--px) * 2));
+    @apply pixel-border-flat;
+  }
+  .btn-primary {
+    @apply btn bg-moss;
+  }
+  .btn-ghost {
+    @apply btn bg-panel;
+  }
+
+  .input {
+    @apply pixel-border-flat w-[calc(100%-8px)] bg-white px-3 py-2 font-body text-xl outline-none focus:bg-butter-soft;
+  }
+  .label {
+    @apply mb-2 block font-pixel text-[10px] uppercase;
+  }
+  .alert {
+    @apply pixel-border-flat bg-rose-soft px-3 py-2 text-lg;
+  }
+  .field-error {
+    @apply mt-2 text-lg text-[#a33b3b];
+  }
+
+  /* Sprite sheets are horizontal strips; PetSprite sets --frames and --sprite-size inline. */
+  @keyframes sprite-play {
+    to {
+      background-position-x: calc(var(--frames) * var(--sprite-size) * -1);
+    }
+  }
+
+  /* Condition effects on the pet screen. Stepped timing keeps the motion "8-bit". */
+  @keyframes pet-hop {
+    0%,
+    60%,
+    100% {
+      transform: translateY(0);
+    }
+    70%,
+    90% {
+      transform: translateY(-8px);
+    }
+    80% {
+      transform: translateY(-12px);
+    }
+  }
+  @keyframes pet-shiver {
+    0%,
+    100% {
+      transform: translateX(0);
+    }
+    25% {
+      transform: translateX(-2px);
+    }
+    75% {
+      transform: translateX(2px);
+    }
+  }
+  @keyframes zzz-float {
+    0% {
+      transform: translate(0, 0);
+      opacity: 0;
+    }
+    20% {
+      opacity: 1;
+    }
+    100% {
+      transform: translate(16px, -36px);
+      opacity: 0;
+    }
+  }
+  .fx-hop {
+    animation: pet-hop 2.4s steps(12) infinite;
+  }
+  .fx-shiver {
+    animation: pet-shiver 0.4s steps(4) infinite;
+  }
+  .fx-faded {
+    filter: grayscale(0.6) brightness(0.95);
+  }
+  .fx-asleep {
+    filter: brightness(0.75) saturate(0.7);
+  }
+  .zzz {
+    animation: zzz-float 3s steps(10) infinite;
+  }
+
+  /* Anything drawn from pixel art must never be smoothed when scaled. */
+  .pixelated {
+    image-rendering: pixelated;
+  }
+}
