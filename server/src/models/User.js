@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { DAILY_GOAL } from '../config/petConfig.js';
 import { effectiveStreak } from '../services/streakService.js';
 import { isValidTimeZone } from '../utils/day.js';
 
@@ -24,6 +25,8 @@ const userSchema = new mongoose.Schema(
     longestStreak: { type: Number, default: 0, min: 0 },
     // Day key (YYYY-MM-DD, user's timezone) of the last day they fed their pet.
     lastActiveDay: { type: String, default: null },
+    // How many daily DSA questions the user wants each day.
+    dailyGoal: { type: Number, min: DAILY_GOAL.MIN, max: DAILY_GOAL.MAX, default: DAILY_GOAL.DEFAULT },
     // "Your pet is hungry" emails: on unless turned off in Settings or via the unsubscribe link.
     reminders: {
       enabled: { type: Boolean, default: true },

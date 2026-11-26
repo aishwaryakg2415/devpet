@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { errorMessage, fieldErrors } from '../api/client.js';
 import { petApi } from '../api/endpoints.js';
+import DailyGoalPicker from '../components/DailyGoalPicker.jsx';
 import Loader from '../components/Loader.jsx';
 import PetSprite from '../components/PetSprite.jsx';
 import { SPECIES } from '../utils/species.js';
@@ -11,6 +12,7 @@ export default function Adopt() {
   const [checking, setChecking] = useState(true);
   const [name, setName] = useState('');
   const [species, setSpecies] = useState(SPECIES[0].id);
+  const [dailyGoal, setDailyGoal] = useState(1);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -29,7 +31,7 @@ export default function Adopt() {
     setErrors({});
     setFormError('');
     try {
-      await petApi.adopt({ name, species });
+      await petApi.adopt({ name, species, dailyGoal });
       navigate('/pet', { replace: true });
     } catch (err) {
       setErrors(fieldErrors(err));
@@ -92,6 +94,9 @@ export default function Adopt() {
           onChange={(e) => setName(e.target.value)}
         />
         {errors.name && <p className="field-error">{errors.name}</p>}
+        <div className="mt-6">
+          <DailyGoalPicker value={dailyGoal} onChange={setDailyGoal} />
+        </div>
         {formError && !Object.keys(errors).length && (
           <p className="alert mt-4" role="alert">
             {formError}

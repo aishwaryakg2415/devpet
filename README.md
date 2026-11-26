@@ -24,7 +24,7 @@ Screenshots are regenerated with `node tools/screenshots.mjs` while the dev serv
 | - | --- | --- |
 | 1 | Auth (register/login/logout), pet adoption, decay-on-read stats | ✅ Done |
 | 2 | Pet screen: animated sprite, condition effects, countdowns, streak | ✅ Done |
-| 3 | Daily LeetCode-style DSA question feeding + seed script (39 questions) | ✅ Done |
+| 3 | Daily LeetCode-style DSA questions (92, daily goal 1-5, weekly themes) + seed script | ✅ Done |
 | 4 | GitHub OAuth + commit feeding (capped per day) | ✅ Done |
 | 5 | Evolution & forms, public Graveyard and leaderboard | ✅ Done |
 | 6 | Shareable 1000×1500 pet card (html-to-image) | ✅ Done |
@@ -72,18 +72,30 @@ or sad pet falls asleep: dimmed, slowed and with floating Z's. (In dev, `/pet?ni
 Optional per-state art is picked up automatically: `dog/baby-sleeping.png` is used for a
 sleeping baby dog when it exists, and the plain `dog/baby.png` otherwise.
 
-### Feeding: the daily DSA question
+### Feeding: daily DSA questions
 
-Each user gets one LeetCode-style DSA question per day (arrays & hashing, two pointers,
-sliding window, stacks, binary search, linked lists, trees, graphs, heaps, DP, Big-O). Most
-questions are about the key idea behind a real LeetCode problem and link to it, so after
-answering you can go and solve it for real.
+The bank has **92 LeetCode-style DSA questions** across 17 topics (arrays & hashing, two
+pointers, sliding window, stacks & queues, binary search, linked lists, trees, graphs, heaps,
+DP, recursion & backtracking, bit tricks, sorting, Big-O). 77 of them are about the key idea
+behind a real LeetCode problem and link to it, so after answering you can go and solve it for real.
 
-- **One attempt per day.** A correct answer feeds the pet fully (+20 XP, +40 hunger, +25 mood,
+- **Daily goal, chosen by the user.** Adoption asks "How many questions a day?" (1-5, default 1)
+  and it can be changed any time in Settings (`DAILY_GOAL` in `petConfig.js`). The quiz shows
+  "Question 2 of 3" and moves on with **Next question** until the goal is met.
+- **One attempt per question.** A correct answer feeds the pet fully (+20 XP, +40 hunger, +25 mood,
   +10 health); a wrong one gives a smaller snack (+5 XP, +20, +10, +5) and shows the
-  explanation. Both count towards the streak. Rewards are `FEEDING` in `petConfig.js`.
-- **The question is picked per user per day**, deterministically, from questions they haven't
-  answered yet, so reloading never changes it. The answer is never sent before it's given.
+  explanation. The day's first answer counts towards the streak. Rewards are `FEEDING` in
+  `petConfig.js`; the cap of 5 a day keeps the quiz from being farmed for XP.
+- **Questions are picked per user, per day, per question slot**, deterministically, from questions
+  they haven't answered yet, so reloading never changes them. Answers are never sent before
+  they're given, and the database allows one answer per slot per day (unique index).
+- **A new theme every week.** Each Monday-to-Sunday week (user's timezone) features one theme
+  (`server/src/config/weeklyThemes.js`), and daily questions come from it first, so each week
+  feels like a fresh batch: Arrays & Hashing → Two Pointers & Sliding Window → Stacks & Queues →
+  Searching, Sorting & Big-O → Linked Lists → Trees → Graphs & Heaps → DP, Recursion & Bits.
+- **Scheduled releases.** A question can have `availableFrom: '2026-12-07'`; it stays hidden until
+  then, so a new weekly batch can be added ahead of time and unlocks by itself. New questions go in
+  `server/src/data/problemsMore.js` (or `problems.js`); the server seeds missing ones on every start.
 - **Days follow the user's timezone.** The browser sends its IANA timezone at sign-up and login,
   so "today" and streaks reset at the user's own midnight, not UTC's. A streak survives until
   the end of the day after the last feeding; after that it reads as 0 (the best streak is kept).
@@ -320,6 +332,43 @@ npm run lint
 | `PUBLIC_API_URL` | API URL used in email links (unsubscribe) | `${CLIENT_ORIGIN}/api` |
 | `TOKEN_ENCRYPTION_KEY` | 64 hex chars; encrypts stored GitHub tokens. **Required in production.** | derived from `JWT_SECRET` in dev |
 
+## Deploying (free: Render + MongoDB Atlas + your own domain)
+
+In production a single Node service serves both the API and the built React app, so the site
+and API share one origin (cookies, the live-feed socket and the CSP just work). `render.yaml`
+describes it; on Render's free plan it sleeps after ~15 minutes idle and the first visit then takes
+30-60 s to wake. The hourly reminder job only runs while it's awake.
+
+1. **Database.** Create a free **M0** cluster on [MongoDB Atlas](https://www.mongodb.com/atlas).
+   Add a database user, allow network access from anywhere (`0.0.0.0/0`, since Render's IPs
+   change), and copy the connection string, adding a database name:
+   `mongodb+srv://USER:PASSWORD@cluster.xxxxx.mongodb.net/devpet?retryWrites=true&w=majority`.
+2. **Code on GitHub.** Push this repo to a GitHub repository (private is fine).
+3. **Render.** On [render.com](https://render.com) choose **New → Blueprint**, pick the repo, and
+   Render reads `render.yaml`. Fill in the values it asks for:
+
+   | Variable | Value |
+   | --- | --- |
+   | `MONGO_URI` | the Atlas connection string from step 1 |
+   | `TOKEN_ENCRYPTION_KEY` | output of `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
+   | `CLIENT_ORIGIN` | your site's address, e.g. `https://devpet.xyz` (no trailing slash) |
+   | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | optional, see step 5 |
+   | `SMTP_URL` / `MAIL_FROM` | optional, for reminder emails |
+
+   `JWT_SECRET` is generated by Render. Deploys run `npm run build:prod` (installs the server
+   without dev tools, builds the client) then `npm start`. Until your domain is connected, set
+   `CLIENT_ORIGIN` to the `https://<name>.onrender.com` address Render gives you.
+4. **Your domain.** In the Render service go to **Settings → Custom Domains**, add your domain
+   (and `www.` if you like), then add the DNS records Render shows at your registrar: usually a
+   `CNAME` for `www` and an `A`/`ALIAS` record for the root. Render issues the HTTPS certificate
+   automatically. Then set `CLIENT_ORIGIN` to `https://yourdomain` and redeploy.
+5. **GitHub sign-in (optional).** Create a *second* GitHub OAuth App for production with homepage
+   `https://yourdomain` and callback `https://yourdomain/api/github/callback`, and put its ID and
+   secret into Render.
+
+Production refuses to start without `JWT_SECRET`, `TOKEN_ENCRYPTION_KEY` and a real `MONGO_URI`,
+and sets secure cookies, HSTS and `trust proxy` automatically.
+
 ## Project structure
 
 ```
@@ -402,9 +451,11 @@ has looked at.
 | POST | `/api/auth/logout` | – | – | Clears cookie, `204` |
 | GET | `/api/auth/me` | ✔ | – | `{ user }` |
 | GET | `/api/pets/me` | ✔ | – | `{ pet, lastPet }` with live stats, `condition` and countdowns |
-| POST | `/api/pets` | ✔ | `{ name, species }` | Adopt; `409` if you already have a living pet |
-| GET | `/api/problems/today` | ✔ | – | `{ dayKey, problem, result }`; `result` is null until answered |
-| POST | `/api/problems/today/answer` | ✔ | `{ problemId, answerIndex }` | Feeds the pet; `409` after the first attempt of the day |
+| POST | `/api/pets` | ✔ | `{ name, species, dailyGoal? }` | Adopt (and set the daily goal); `409` if you already have a living pet |
+| GET | `/api/problems/today` | ✔ | – | `{ dayKey, goal, answered, theme, problem, result, leetcode }`; the next question, or the last one once the goal is met |
+| POST | `/api/problems/today/answer` | ✔ | `{ problemId, answerIndex }` | Answers the current question and feeds the pet; `409` once the daily goal is met |
+| GET | `/api/preferences` | ✔ | – | `{ dailyGoal }` |
+| PATCH | `/api/preferences` | ✔ | `{ dailyGoal }` | 1-5 questions per day; applies to today straight away |
 | POST | `/api/problems/today/leetcode` | ✔ | – | Honour-system LeetCode bonus; needs today's answer first, once per day |
 | GET | `/api/github/status` | ✔ | – | `{ configured, linked, username, today }` |
 | GET | `/api/github/connect` | ✔ | – | Redirects to GitHub to authorize (browser navigation) |

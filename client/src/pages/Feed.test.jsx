@@ -88,3 +88,49 @@ describe('daily DSA quiz', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent("already answered today's problem");
   });
 });
+
+describe('daily goal of several questions', () => {
+  const second = { ...problem, id: 'p2', question: 'Daily Temperatures: which structure?', options: ['Monotonic stack', 'Heap', 'Queue', 'Set'] };
+
+  it('shows progress and the weekly theme, then moves on to the next question', async () => {
+    const theme = { id: 'stacks-queues', label: 'Stacks & Queues' };
+    problemApi.today
+      .mockResolvedValueOnce({ problem, result: null, leetcode: null, goal: 2, answered: 0, theme })
+      .mockResolvedValueOnce({ problem: second, result: null, leetcode: null, goal: 2, answered: 1, theme });
+    problemApi.answer.mockResolvedValue({
+      problem,
+      result: { answerIndex: 1, correct: true, correctIndex: 1, explanation: 'Stacks match brackets.', reward },
+      leetcode: null,
+      goal: 2,
+      answered: 1,
+      pet,
+      user: { currentStreak: 1 },
+    });
+    renderFeed();
+
+    expect(await screen.findByText(/Question 1 of 2/)).toHaveTextContent('This week: Stacks & Queues');
+    await userEvent.click(screen.getByRole('radio', { name: /Stack$/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Lock in answer' }));
+
+    expect(await screen.findByText(/1 more to reach today's goal of 2/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Next question/ }));
+
+    expect(await screen.findByText('Daily Temperatures: which structure?')).toBeInTheDocument();
+    expect(screen.getByText(/Question 2 of 2/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Lock in answer' })).toBeDisabled(); // fresh question, nothing picked
+  });
+
+  it('celebrates when the daily goal is done', async () => {
+    problemApi.today.mockResolvedValue({
+      problem: second,
+      result: { answerIndex: 0, correct: true, correctIndex: 0, explanation: 'Pop colder days.', reward },
+      leetcode: null,
+      goal: 2,
+      answered: 2,
+      theme: null,
+    });
+    renderFeed();
+    expect(await screen.findByText(/Daily goal done: 2 of 2!/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Next question/ })).not.toBeInTheDocument();
+  });
+});

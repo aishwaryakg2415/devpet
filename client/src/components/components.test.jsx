@@ -139,3 +139,16 @@ describe('script injection (attack #11)', () => {
     expect(container.querySelector('img[src="x"], script')).toBeNull();
   });
 });
+
+describe('DailyGoalPicker', () => {
+  it('offers 1 to 5 questions a day and reports the choice', async () => {
+    const { default: DailyGoalPicker } = await import('./DailyGoalPicker.jsx');
+    const onChange = vi.fn();
+    render(<DailyGoalPicker value={1} onChange={onChange} />);
+
+    expect(screen.getAllByRole('radio')).toHaveLength(5);
+    expect(screen.getByRole('radio', { name: '1 question per day' })).toBeChecked();
+    await userEvent.click(screen.getByRole('radio', { name: '3 questions per day' }));
+    expect(onChange).toHaveBeenCalledWith(3);
+  });
+});

@@ -30,7 +30,11 @@ export async function adoptPet(req, res) {
     throw AppError.conflict('You already have a living pet');
   }
 
-  const { name, species } = req.body;
+  const { name, species, dailyGoal } = req.body;
+  if (dailyGoal) {
+    req.user.dailyGoal = dailyGoal;
+    await req.user.save();
+  }
   const pet = await Pet.create({ owner: req.user._id, name, species });
   await recordActivity('adopted', { user: req.user, pet });
   res.status(201).json({ pet: await petForViewer(pet, req.user) });

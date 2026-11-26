@@ -1,3 +1,4 @@
+import { themeForDay } from '../config/weeklyThemes.js';
 import { PROBLEMS } from '../data/problems.js';
 import { Feeding } from '../models/Feeding.js';
 import { Problem } from '../models/Problem.js';
@@ -27,22 +28,28 @@ function hash(text) {
   return h >>> 0;
 }
 
-/**
- * The user's problem for a given day. Once answered, it's the one they
- * answered. Before that, it's picked deterministically from the problems they
- * haven't seen yet (all problems once they've done every one), so reloading
- * the page never changes the question.
- */
-export async function dailyProblemFor(user, today) {
-  const answered = await Feeding.findOne({ user: user._id, source: 'problem', dayKey: today });
-  if (answered) return Problem.findById(answered.problem);
+/** Problems released by `now` (scheduled ones stay hidden until their date). */
+const releasedBy = (now) => ({ $or: [{ availableFrom: null }, { availableFrom: { $lte: now } }] });
 
+/**
+ * The user's question for one slot of a day (slot 0 = the day's first). Picked
+ * deterministically, so reloading never changes it, from released questions
+ * they haven't answered yet, preferring this week's theme. Once they've seen
+ * everything, the whole bank is fair game again.
+ */
+export async function dailyProblemFor(user, today, slot = 0, now = new Date()) {
   const seen = await Feeding.distinct('problem', { user: user._id, source: 'problem' });
-  let pool = await Problem.find({ _id: { $nin: seen } }).select('_id').sort({ _id: 1 }).lean();
-  if (!pool.length) pool = await Problem.find().select('_id').sort({ _id: 1 }).lean();
+  const released = releasedBy(now);
+
+  let pool = await Problem.find({ _id: { $nin: seen }, ...released }).select('_id topic').sort({ _id: 1 }).lean();
+  if (!pool.length) pool = await Problem.find(released).select('_id topic').sort({ _id: 1 }).lean();
   if (!pool.length) return null;
 
-  const pick = pool[hash(`${user._id}:${today}`) % pool.length];
+  const { topics } = themeForDay(today);
+  const themed = pool.filter((p) => topics.includes(p.topic));
+  const candidates = themed.length ? themed : pool;
+
+  const pick = candidates[hash(`${user._id}:${today}:${slot}`) % candidates.length];
   return Problem.findById(pick._id);
 }
 

@@ -84,7 +84,7 @@ describe('daily problem feeding', () => {
 
     const again = await answer(problemId, correctIndex);
     expect(again.status).toBe(409);
-    expect(again.body.error.message).toMatch(/already answered/i);
+    expect(again.body.error.message).toMatch(/today's goal/i); // default goal is 1 question
   });
 
   it("rejects answers to a problem that isn't today's", async () => {
@@ -141,10 +141,12 @@ describe('LeetCode bonus (honour system)', () => {
     const { problemId, correctIndex } = await today();
     await Problem.updateOne({ _id: problemId }, { leetcodeSlug: 'two-sum' });
 
+    // The bonus belongs to a question you've answered, so it only appears afterwards.
     const before = await agent.get('/api/problems/today');
-    expect(before.body.leetcode).toEqual({ claimed: false, reward: FEEDING.LEETCODE_BONUS });
+    expect(before.body.leetcode).toBeNull();
 
-    await answer(problemId, correctIndex);
+    const answered = await answer(problemId, correctIndex);
+    expect(answered.body.leetcode).toEqual({ claimed: false, reward: FEEDING.LEETCODE_BONUS });
     const res = await claim();
     expect(res.status).toBe(201);
     expect(res.body.leetcode.claimed).toBe(true);

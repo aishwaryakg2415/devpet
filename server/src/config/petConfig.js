@@ -92,6 +92,13 @@ export const REMINDERS = Object.freeze({
   SEND_UNTIL_HOUR: 22, // exclusive: 09:00-21:59 local time
 });
 
+/**
+ * How many daily DSA questions a user wants to answer (their choice, asked at
+ * adoption and changeable in Settings). Each one is a full meal; capped so the
+ * quiz can't be farmed for XP.
+ */
+export const DAILY_GOAL = Object.freeze({ MIN: 1, MAX: 5, DEFAULT: 1 });
+
 /** Shared pets: an owner can invite up to MAX_KEEPERS friends with a short-lived code. */
 export const SHARING = Object.freeze({
   MAX_KEEPERS: 3,

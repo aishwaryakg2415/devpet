@@ -14,6 +14,8 @@ export const TOPICS = Object.freeze([
   'heap',
   'dp',
   'recursion',
+  'backtracking',
+  'bit',
   'sorting',
   'complexity',
 ]);
@@ -40,6 +42,8 @@ const problemSchema = new mongoose.Schema({
   },
   difficulty: { type: String, enum: DIFFICULTIES, default: 'easy' },
   topic: { type: String, enum: TOPICS, required: true },
+  // Scheduled release: the question stays hidden until this date (null = always available).
+  availableFrom: { type: Date, default: null },
   // The LeetCode problem this question is about, e.g. "two-sum".
   leetcodeSlug: { type: String, default: null, match: /^[a-z0-9-]+$/ },
   explanation: { type: String, required: true },

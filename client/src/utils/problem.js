@@ -14,6 +14,8 @@ const TOPIC_LABELS = {
   heap: 'Heap',
   dp: 'Dynamic programming',
   recursion: 'Recursion',
+  backtracking: 'Backtracking',
+  bit: 'Bit tricks',
   sorting: 'Sorting',
   complexity: 'Big-O',
 };

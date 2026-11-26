@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { createApp } from './app.js';
 import { connectDB, disconnectDB } from './config/db.js';
 import { env } from './config/env.js';
@@ -8,6 +9,9 @@ import { seedProblems } from './services/problemService.js';
 
 async function main() {
   await connectDB();
+  // Bring indexes in line with the schemas (e.g. replaces an old unique index after a
+  // schema change) before taking traffic.
+  await mongoose.syncIndexes();
 
   // Idempotent; also the only way the in-memory dev database gets its problems.
   const added = await seedProblems();

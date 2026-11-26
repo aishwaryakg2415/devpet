@@ -1,0 +1,37 @@
+# Render Blueprint: one free web service that serves both the API and the built
+# React app on a single origin. See README "Deploying" for the step-by-step guide.
+services:
+  - type: web
+    name: devpet
+    runtime: node
+    plan: free
+    buildCommand: npm run build:prod
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      # MongoDB Atlas connection string (mongodb+srv://...).
+      - key: MONGO_URI
+        sync: false
+      # Session signing secret: Render generates a random one.
+      - key: JWT_SECRET
+        generateValue: true
+      # 64 hex characters; generate with the command in README "Deploying".
+      - key: TOKEN_ENCRYPTION_KEY
+        sync: false
+      # Your site, e.g. https://devpet.xyz (no trailing slash).
+      - key: CLIENT_ORIGIN
+        sync: false
+      # Optional: GitHub commit feeding (production OAuth App).
+      - key: GITHUB_CLIENT_ID
+        sync: false
+      - key: GITHUB_CLIENT_SECRET
+        sync: false
+      # Optional: hungry-pet reminder emails.
+      - key: SMTP_URL
+        sync: false
+      - key: MAIL_FROM
+        sync: false

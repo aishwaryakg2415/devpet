@@ -71,6 +71,19 @@ export default function Feed() {
       .catch((err) => setError(errorMessage(err)));
   }, []);
 
+  /** After a result, move on to the next of today's questions. */
+  const nextQuestion = async () => {
+    setError('');
+    setSelected(null);
+    setEvolved('');
+    setData(null);
+    try {
+      setData(await problemApi.today());
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  };
+
   const submit = async () => {
     setSubmitting(true);
     setError('');
@@ -104,12 +117,21 @@ export default function Feed() {
   if (!data) return error ? <p className="alert">{error}</p> : <Loader />;
   if (!data.problem) return <p className="alert">No questions available yet.</p>;
 
-  const { problem, result } = data;
+  const { problem, result, goal, answered, theme } = data;
+  // The question on screen is number `answered + 1`, or the last answered once there's a result.
+  const questionNumber = result ? answered : answered + 1;
+  const moreToday = result && answered < goal;
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-xs sm:text-sm">Daily DSA</h1>
+        <div>
+          <h1 className="text-xs sm:text-sm">Daily DSA</h1>
+          <p className="mt-2 text-lg" aria-live="polite">
+            Question {questionNumber} of {goal}
+            {theme && <span className="opacity-70"> · This week: {theme.label}</span>}
+          </p>
+        </div>
         <Link to="/pet" className="btn-ghost px-3 py-2">
           ← Pet
         </Link>
@@ -179,12 +201,25 @@ export default function Feed() {
           {data.leetcode && (
             <LeetcodeBonus leetcode={data.leetcode} url={problem.leetcodeUrl} onClaim={claimLeetcode} claiming={claiming} />
           )}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-lg opacity-70">Next question in {untilMidnight()}</p>
-            <Link to="/pet" className="btn-primary">
-              See your pet
-            </Link>
-          </div>
+          {moreToday ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-lg opacity-70">
+                {goal - answered} more to reach today&apos;s goal of {goal}.
+              </p>
+              <button type="button" className="btn-primary" onClick={nextQuestion}>
+                Next question →
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-lg opacity-70">
+                {goal > 1 ? `Daily goal done: ${goal} of ${goal}! ` : ''}Next question in {untilMidnight()}
+              </p>
+              <Link to="/pet" className="btn-primary">
+                See your pet
+              </Link>
+            </div>
+          )}
         </>
       )}
     </div>

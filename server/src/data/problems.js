@@ -6,7 +6,9 @@
  *
  * `question` + `code` is the natural key, so re-seeding is idempotent.
  */
-export const PROBLEMS = [
+import { MORE_PROBLEMS } from './problemsMore.js';
+
+const FIRST_PROBLEMS = [
   // ── Arrays & hashing ──────────────────────────────────────────
   {
     topic: 'hashing',
@@ -428,3 +430,5 @@ export const PROBLEMS = [
     explanation: 'There are log n levels of splitting and each level does O(n) merging work.',
   },
 ];
+
+export const PROBLEMS = [...FIRST_PROBLEMS, ...MORE_PROBLEMS];

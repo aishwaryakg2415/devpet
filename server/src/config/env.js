@@ -1,5 +1,7 @@
 import 'dotenv/config';
 import { createHash } from 'node:crypto';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const NODE_ENV = process.env.NODE_ENV || 'development';
 const isProd = NODE_ENV === 'production';
@@ -36,6 +38,10 @@ function readTokenKey(jwtSecret) {
 }
 
 const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || 'http://localhost:5173';
+
+// The built React app, served by this server in production (one origin for site + API).
+const DEFAULT_CLIENT_DIST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../client/dist');
+const CLIENT_DIST = process.env.CLIENT_DIST ?? (isProd ? DEFAULT_CLIENT_DIST : '');
 const JWT_SECRET = readJwtSecret();
 
 export const env = Object.freeze({
@@ -47,6 +53,7 @@ export const env = Object.freeze({
   JWT_SECRET,
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '7d',
   CLIENT_ORIGIN,
+  CLIENT_DIST,
   TOKEN_ENCRYPTION_KEY: readTokenKey(JWT_SECRET),
   // Where links in emails (unsubscribe) reach the API. Through the client's proxy by default.
   PUBLIC_API_URL: process.env.PUBLIC_API_URL || `${CLIENT_ORIGIN}/api`,

@@ -22,13 +22,23 @@ export const petApi = {
 };
 
 export const problemApi = {
-  /** Resolves to `{ dayKey, problem, result }`; `result` is null until answered. */
+  /**
+   * Resolves to `{ dayKey, goal, answered, theme, problem, result, leetcode }`:
+   * the next question (result null), or once the daily goal is met, the last one answered.
+   */
   today: () => api.get('/problems/today').then((r) => r.data),
-  /** Resolves to `{ dayKey, problem, result, pet, user }`. */
+  /** Resolves to `{ dayKey, goal, answered, problem, result, leetcode, evolution, pet, user }`. */
   answer: (problemId, answerIndex) =>
     api.post('/problems/today/answer', { problemId, answerIndex }).then((r) => r.data),
   /** Honour-system bonus for solving the linked problem on LeetCode. Same shape as `answer`. */
   claimLeetcode: () => api.post('/problems/today/leetcode').then((r) => r.data),
+};
+
+export const preferencesApi = {
+  /** Resolves to `{ dailyGoal }`. */
+  get: () => api.get('/preferences').then((r) => r.data),
+  /** Resolves to `{ dailyGoal, user }`. */
+  update: (prefs) => api.patch('/preferences', prefs).then((r) => r.data),
 };
 
 export const githubApi = {

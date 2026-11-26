@@ -1,5 +1,7 @@
-import { FEEDING } from '../config/petConfig.js';
+import { DAILY_GOAL, FEEDING } from '../config/petConfig.js';
+import { themeForDay } from '../config/weeklyThemes.js';
 import { Feeding } from '../models/Feeding.js';
+import { Problem } from '../models/Problem.js';
 import { AppError } from '../utils/AppError.js';
 import { dayKey } from '../utils/day.js';
 import { recordMeal } from './activityService.js';
@@ -7,7 +9,8 @@ import { applyMeal, findLivingPet } from './petService.js';
 import { dailyProblemFor } from './problemService.js';
 import { streakAfterActivity } from './streakService.js';
 
-const ALREADY_ANSWERED = "You've already answered today's problem. Come back tomorrow!";
+const ALREADY_ANSWERED = "You've already answered that question.";
+const GOAL_REACHED = "You've hit today's goal. Come back tomorrow!";
 const ALREADY_CLAIMED = "You've already claimed today's LeetCode bonus.";
 
 /** The reveal shown after answering: correctness, the answer and what the pet got. */
@@ -29,7 +32,7 @@ function leetcodeBonus(problem, claimedFeeding) {
 }
 
 /**
- * Creates a feeding record. The unique (user, source, dayKey) index means a
+ * Creates a feeding record. The unique (user, source, dayKey, slot) index means a
  * duplicate, even one racing in at the same moment, fails here as a 409.
  */
 async function recordFeeding(fields, duplicateMessage) {
@@ -47,43 +50,63 @@ async function requireLivingPet(user, now) {
   return pet;
 }
 
-/** Today's problem for the user, the result if answered, and the LeetCode bonus state. */
+/**
+ * Today's quiz state for the user:
+ *   goal / answered  how many questions they want today and have answered
+ *   problem, result  the next question (result null), or once the goal is met,
+ *                    the last one answered with its result
+ *   leetcode         bonus state for the last answered question, if it links to LeetCode
+ *   theme            this week's featured topics
+ */
 export async function todaysProblem(user, now = new Date()) {
   const today = dayKey(now, user.timezone);
-  const problem = await dailyProblemFor(user, today);
-  if (!problem) return { dayKey: today, problem: null, result: null, leetcode: null };
+  const goal = user.dailyGoal ?? DAILY_GOAL.DEFAULT;
+  const theme = themeForDay(today);
 
-  const feedings = await Feeding.find({ user: user._id, dayKey: today, source: { $in: ['problem', 'leetcode'] } });
-  const answered = feedings.find((f) => f.source === 'problem');
+  const feedings = await Feeding.find({ user: user._id, dayKey: today, source: { $in: ['problem', 'leetcode'] } }).sort({
+    slot: 1,
+  });
+  const answers = feedings.filter((f) => f.source === 'problem');
   const claimed = feedings.find((f) => f.source === 'leetcode');
+  const lastAnswer = answers.at(-1) ?? null;
+  const lastProblem = lastAnswer ? await Problem.findById(lastAnswer.problem) : null;
 
-  return {
+  const base = {
     dayKey: today,
-    problem,
-    result: answered ? answerResult(answered, problem) : null,
-    leetcode: leetcodeBonus(problem, claimed),
+    goal,
+    answered: answers.length,
+    theme: { id: theme.id, label: theme.label },
+    leetcode: lastProblem ? leetcodeBonus(lastProblem, claimed) : null,
+    lastAnswer,
+    lastProblem,
   };
+
+  if (answers.length >= goal) {
+    return { ...base, problem: lastProblem, result: lastAnswer ? answerResult(lastAnswer, lastProblem) : null };
+  }
+  const problem = await dailyProblemFor(user, today, answers.length, now);
+  return { ...base, problem, result: null };
 }
 
 /**
- * Answers today's problem and feeds the pet. One attempt per day: right
- * answers earn the full meal, wrong ones a smaller one. Either way the day
- * counts towards the streak.
+ * Answers the user's next daily question and feeds the pet. Up to their daily
+ * goal per day, one attempt each: right answers earn the full meal, wrong ones
+ * a smaller one. The day's first answer counts towards the streak.
  */
 export async function answerTodaysProblem(user, { problemId, answerIndex }, now = new Date()) {
   const pet = await requireLivingPet(user, now);
 
-  const { dayKey: today, problem, result, leetcode } = await todaysProblem(user, now);
-  if (result) throw AppError.conflict(ALREADY_ANSWERED);
+  const { dayKey: today, goal, answered, problem, result } = await todaysProblem(user, now);
+  if (result || answered >= goal) throw AppError.conflict(GOAL_REACHED);
   if (!problem || problem._id.toString() !== problemId) {
-    throw AppError.badRequest("That isn't today's problem. Reload to get it.");
+    throw AppError.badRequest("That isn't your current question. Reload to get it.");
   }
   if (answerIndex >= problem.options.length) throw AppError.badRequest('That answer is not one of the options');
 
   const correct = answerIndex === problem.correctIndex;
   const reward = correct ? FEEDING.PROBLEM_CORRECT : FEEDING.PROBLEM_WRONG;
 
-  // Claim the day before touching the pet, so a racing second answer changes nothing.
+  // Claim this question's slot before touching the pet, so a racing duplicate changes nothing.
   const feeding = await recordFeeding(
     {
       pet: pet._id,
@@ -91,6 +114,7 @@ export async function answerTodaysProblem(user, { problemId, answerIndex }, now 
       source: 'problem',
       points: reward.xp,
       dayKey: today,
+      slot: answered,
       problem: problem._id,
       answerIndex,
       correct,
@@ -103,25 +127,36 @@ export async function answerTodaysProblem(user, { problemId, answerIndex }, now 
   await user.save();
   await recordMeal({ user, pet, detail: { source: 'problem', correct }, evolution });
 
-  return { dayKey: today, problem, result: answerResult(feeding, problem), leetcode, evolution, pet, user };
+  const claimed = await Feeding.exists({ user: user._id, source: 'leetcode', dayKey: today });
+  return {
+    dayKey: today,
+    goal,
+    answered: answered + 1,
+    problem,
+    result: answerResult(feeding, problem),
+    leetcode: leetcodeBonus(problem, claimed),
+    evolution,
+    pet,
+    user,
+  };
 }
 
 /**
- * Honour system: the user says they also solved today's linked problem on
- * LeetCode. LeetCode has no official API to verify this, so the reward is
- * deliberately small, once per day, and only after answering the daily question.
+ * Honour system: the user says they also solved the question they just
+ * answered on LeetCode. LeetCode has no official API to verify this, so the
+ * reward is deliberately small and once per day.
  */
 export async function claimLeetcodeBonus(user, now = new Date()) {
   const pet = await requireLivingPet(user, now);
 
-  const { dayKey: today, problem, result, leetcode } = await todaysProblem(user, now);
-  if (!result) throw AppError.conflict("Answer today's question first");
-  if (!leetcode) throw AppError.badRequest("Today's question isn't linked to a LeetCode problem");
+  const { dayKey: today, goal, answered, lastAnswer, lastProblem, leetcode } = await todaysProblem(user, now);
+  if (!lastAnswer) throw AppError.conflict("Answer today's question first");
+  if (!leetcode) throw AppError.badRequest("That question isn't linked to a LeetCode problem");
   if (leetcode.claimed) throw AppError.conflict(ALREADY_CLAIMED);
 
   const reward = FEEDING.LEETCODE_BONUS;
   await recordFeeding(
-    { pet: pet._id, user: user._id, source: 'leetcode', points: reward.xp, dayKey: today, problem: problem._id },
+    { pet: pet._id, user: user._id, source: 'leetcode', points: reward.xp, dayKey: today, problem: lastProblem._id },
     ALREADY_CLAIMED,
   );
 
@@ -130,5 +165,15 @@ export async function claimLeetcodeBonus(user, now = new Date()) {
   await user.save();
   await recordMeal({ user, pet, detail: { source: 'leetcode' }, evolution });
 
-  return { dayKey: today, problem, result, leetcode: leetcodeBonus(problem, true), evolution, pet, user };
+  return {
+    dayKey: today,
+    goal,
+    answered,
+    problem: lastProblem,
+    result: answerResult(lastAnswer, lastProblem),
+    leetcode: leetcodeBonus(lastProblem, true),
+    evolution,
+    pet,
+    user,
+  };
 }
