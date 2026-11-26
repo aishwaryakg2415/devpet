@@ -50,7 +50,10 @@ Pet art is supplied as sprite sheets in `client/public/sprites/<species>/<stage>
 (one horizontal strip of square frames, animated with CSS `steps()` and
 `image-rendering: pixelated`). See [client/public/sprites/README.md](client/public/sprites/README.md)
 for the format. Until a sheet exists, the UI shows a "no art yet" placeholder. The current sheets are built from
-`art/devpet-sheet.webp` by `tools/build_sprites.py` (needs Python + Pillow).
+`art/devpet-sheet.webp` (plus the cat and owl baby/teen drawings in `art/generated/`) by
+`tools/build_sprites.py` (needs Python + Pillow). Every species has its own drawing for each stage.
+Every hatched cat stage, the dog and owl babies and the owl adult use real 8-frame SpriteCook
+animations; the rest (eggs, dog teen/adult, owl teen, special forms) use a gentle procedural idle loop.
 
 ### Pet screen
 

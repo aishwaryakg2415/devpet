@@ -21,6 +21,55 @@
       "asset_id": "af004bf3-ba75-4bab-b21f-6a016029b375",
       "sha12": "1c4698513173",
       "account": "second account"
+    },
+    {
+      "label": "cat still (style reference)",
+      "file": "art/stills/cat.png",
+      "asset_id": "746ef0b4-288e-4d9b-8b63-3ab4bda56e6b",
+      "sha12": "0254d737c9e8",
+      "account": "third account"
+    },
+    {
+      "label": "owl still (style reference)",
+      "file": "art/stills/owl.png",
+      "asset_id": "a35fe724-f9ba-4efd-875a-1f79de34ca67",
+      "sha12": "1c4698513173",
+      "account": "third account"
+    },
+    {
+      "label": "dog baby still (style reference)",
+      "file": "art/stills/dog_baby.png",
+      "asset_id": "87411410-7525-470f-98e5-bcbd76b6d340",
+      "sha12": "5deb29b2ba10",
+      "account": "third account"
+    },
+    {
+      "label": "dog teen still (style reference)",
+      "file": "art/stills/dog_teen.png",
+      "asset_id": "84250b54-0413-4200-bf81-321df12a2359",
+      "sha12": "34c479fe9f27",
+      "account": "third account"
+    },
+    {
+      "label": "cat baby still (2x, animation source)",
+      "file": "art/stills/cat_baby.png",
+      "asset_id": "8fad3d31-0aa6-4d35-bc5f-2828c4042a88",
+      "sha12": "44410928e710",
+      "account": "third account"
+    },
+    {
+      "label": "owl baby still (2x, animation source)",
+      "file": "art/stills/owl_baby.png",
+      "asset_id": "47c03d06-16d4-4b7a-ab6e-785ef3a96b46",
+      "sha12": "7768a6903351",
+      "account": "fourth account"
+    },
+    {
+      "label": "cat teen still (2x, animation source)",
+      "file": "art/stills/cat_teen.png",
+      "asset_id": "558a2ed8-648c-4220-bf59-85b26cd39992",
+      "sha12": "1d1e1f948a7d",
+      "account": "fourth account"
     }
   ],
   "animations": [
@@ -47,6 +96,39 @@
       "source_asset_id": "af004bf3-ba75-4bab-b21f-6a016029b375",
       "sha12": "2c21e89d025a",
       "account": "second account"
+    },
+    {
+      "label": "cat baby idle (8 frames, 170px)",
+      "file": "art/animated/cat_baby.png",
+      "asset_id": "abf6b47c-8adb-49f7-a25c-22b637c8cb30",
+      "source_asset_id": "8fad3d31-0aa6-4d35-bc5f-2828c4042a88",
+      "sha12": "7259990eaa04",
+      "account": "third account"
+    },
+    {
+      "label": "owl baby idle (8 frames, 176px)",
+      "file": "art/animated/owl_baby.png",
+      "asset_id": "8c59e406-a8ab-4eba-b936-570a82195d61",
+      "source_asset_id": "47c03d06-16d4-4b7a-ab6e-785ef3a96b46",
+      "sha12": "4f9315d4e96b",
+      "account": "fourth account"
+    },
+    {
+      "label": "cat teen idle (8 frames, 236px)",
+      "file": "art/animated/cat_teen.png",
+      "asset_id": "21fa9bea-3f9f-4942-bd5d-6a915fd6cb8b",
+      "source_asset_id": "558a2ed8-648c-4220-bf59-85b26cd39992",
+      "sha12": "f873cd23fc22",
+      "account": "fourth account"
+    }
+  ],
+  "generated": [
+    {
+      "label": "cat baby/teen + owl baby/teen sheet (gpt-image-2, medium, 2x2 grid, style refs: cat, owl, dog baby, dog teen)",
+      "file": "art/generated/cat_owl_stages_sheet.png",
+      "asset_id": "bcc86ea6-8a5b-4fbf-b103-31f9e7889519",
+      "sha12": "e2f38eb6d01e",
+      "account": "third account"
     }
   ]
 }

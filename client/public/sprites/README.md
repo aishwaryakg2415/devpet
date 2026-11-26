@@ -33,8 +33,8 @@ python tools/build_sprites.py
 ```
 
 It cuts out each character (background, panel borders and decorations removed), fits it to a
-160×160 frame and renders a 4-frame idle: breathing for pets, a wobble for eggs. Cat and owl
-have one drawing so far, used for every hatched stage; all species share the paw-print egg.
+160×160 frame and renders a 4-frame idle: breathing for pets, a wobble for eggs. All species share
+the paw-print egg; cat and owl baby/teen drawings come from `art/generated/`.
 The sheet's special forms become `dog/clean-coder.png`, `owl/night-owl.png` and `cat/debugger.png`.
 Edit `CROPS` / `SPRITES` in the script when new art arrives, or simply overwrite these PNGs
 with hand-made or SpriteCook animations in the same strip format.
@@ -50,9 +50,16 @@ are recorded in `art/spritecook-assets.json`. The clean source cut-outs come fro
 | Drawing | Sheets | Source |
 | --- | --- | --- |
 | `dog_baby` | `dog/baby.png` | SpriteCook idle, 8 frames |
-| `cat` | `cat/baby.png`, `cat/teen.png`, `cat/adult.png` | SpriteCook idle, 8 frames |
-| `owl` | `owl/baby.png`, `owl/teen.png`, `owl/adult.png` | SpriteCook idle, 8 frames |
-| everything else | eggs, dog teen/adult, special forms | procedural idle (4 frames) |
+| `cat_baby` | `cat/baby.png` | SpriteCook idle, 8 frames |
+| `cat_teen` | `cat/teen.png` | SpriteCook idle, 8 frames |
+| `cat` | `cat/adult.png` | SpriteCook idle, 8 frames |
+| `owl_baby` | `owl/baby.png` | SpriteCook idle, 8 frames |
+| `owl` | `owl/adult.png` | SpriteCook idle, 8 frames |
+| everything else | eggs, dog teen/adult, owl teen, special forms | procedural idle (4 frames) |
+
+The cat and owl baby and teen drawings (`art/generated/`) were generated with SpriteCook in one
+2×2 sheet, using the character sheet's cat, owl and dog baby/teen as style references, then cut
+apart. They follow the dog's progression: babies wear a collar and bell, teens a red bandana.
 
 Every sheet plays one loop per second whatever its frame count (`LOOP_SECONDS` in
 `src/sprites/spriteConfig.js`); `FPS_OVERRIDES` can give a single sheet its own speed.

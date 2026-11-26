@@ -43,12 +43,17 @@ CROPS = {
     "form_debugger": (1365, 470, 1515, 665),
 }
 
-# Which crop each species/stage uses. Cat and owl only have one drawing in the
-# sheet so far, so it stands in for every hatched stage.
+# Extra drawings that aren't in the character sheet: SpriteCook generations made
+# with the sheet's art as style references (see art/spritecook-assets.json).
+# Already transparent pixel art, cut from art/generated/cat_owl_stages_sheet.png.
+GENERATED_DIR = ROOT / "art" / "generated"
+GENERATED = ("cat_baby", "cat_teen", "owl_baby", "owl_teen")
+
+# Which drawing each species/stage uses.
 SPRITES = {
     "dog": {"egg": "egg", "baby": "dog_baby", "teen": "dog_teen", "adult": "dog_adult"},
-    "cat": {"egg": "egg", "baby": "cat", "teen": "cat", "adult": "cat"},
-    "owl": {"egg": "egg", "baby": "owl", "teen": "owl", "adult": "owl"},
+    "cat": {"egg": "egg", "baby": "cat_baby", "teen": "cat_teen", "adult": "cat"},
+    "owl": {"egg": "egg", "baby": "owl_baby", "teen": "owl_teen", "adult": "owl"},
 }
 
 # Special adult forms the sheet has art for, written as <species>/<form>.png.
@@ -193,6 +198,10 @@ ANIMATED_DIR = ROOT / "art" / "animated"
 def main():
     sheet = Image.open(SHEET)
     cutouts = {name: keep_largest_shape(remove_background(sheet.crop(box))) for name, box in CROPS.items()}
+    for name in GENERATED:
+        small = keep_largest_shape(Image.open(GENERATED_DIR / f"{name}.png").convert("RGBA"))
+        # Small true pixel art: double it with nearest-neighbour first so it stays crisp when fitted.
+        cutouts[name] = small.resize((small.width * 2, small.height * 2), Image.NEAREST)
 
     if "--stills" in sys.argv:
         STILLS_DIR.mkdir(parents=True, exist_ok=True)
